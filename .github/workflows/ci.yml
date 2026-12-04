@@ -58,8 +58,8 @@ jobs:
 
       - name: Run database migrations
         run: |
-          npx dotenv -e .env.test -- npx @better-auth/cli migrate --config src/config/auth.js -y
-          npx dotenv -e .env.test -- node src/data/migrate.js
+          npx dotenv -e .env.test -- npx @better-auth/cli migrate --config server/src/config/auth.js -y
+          npx dotenv -e .env.test -- node server/src/data/migrate.js
 
       - name: Run Jest tests
         run: npm test
