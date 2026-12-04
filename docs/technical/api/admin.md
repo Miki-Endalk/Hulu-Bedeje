@@ -34,7 +34,7 @@ Administrative operations: user moderation, KYC vetting, artisan dispatch, dispu
 ---
 
 ### **2. Get KYC Application Details by ID**
-`GET /api/admin/kyc/:id`  
+`GET /api/v1/admin/kyc/:id`  
 ![GET](https://img.shields.io/badge/GET-2196F3?style=flat&labelColor=000)
 **Auth:** `administrator`  
 **Purpose:** Fetch the full verification dossier of an artisan applicant, including all uploaded document URLs, national ID number, and trade profile for manual compliance review.
@@ -124,7 +124,7 @@ Administrative operations: user moderation, KYC vetting, artisan dispatch, dispu
 ---
 
 ### **5. Admin Booking Assignment Queue**
-`GET /api/admin/bookings`  
+`GET /api/v1/admin/bookings`  
 ![GET](https://img.shields.io/badge/GET-2196F3?style=flat&labelColor=000)
 **Auth:** `administrator`  
 **Purpose:** View all customer bookings needing artisan dispatch.
