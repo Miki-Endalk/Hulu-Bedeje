@@ -167,3 +167,16 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     new_value TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+-- Add artisan hourly_rate for automatic settlement calculation
+ALTER TABLE artisans
+ADD COLUMN IF NOT EXISTS hourly_rate DECIMAL(10, 2) NOT NULL DEFAULT 300.00 CHECK (hourly_rate > 0);
+
+-- Track exact work duration on bookings
+ALTER TABLE bookings
+ADD COLUMN IF NOT EXISTS started_at TIMESTAMP WITH TIME ZONE,
+ADD COLUMN IF NOT EXISTS completed_at TIMESTAMP WITH TIME ZONE;
+
+-- Allow payment_method to be NULL while settlement is 'pending' (set when artisan confirms)
+ALTER TABLE settlements
+ALTER COLUMN payment_method DROP NOT NULL;
