@@ -57,9 +57,17 @@ jobs:
           EOF
 
       - name: Run database migrations
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgres://postgres:testpassword@localhost:5432/hulu_bedeje_test
+          BETTER_AUTH_SECRET: ci_test_secret_key_that_is_at_least_32_characters_long
+          BETTER_AUTH_URL: http://localhost:5001
+          CLIENT_URL: http://localhost:3000
+          GOOGLE_CLIENT_ID: test-google-client-id
+          GOOGLE_CLIENT_SECRET: test-google-client-secret
         run: |
-          npx dotenv -e .env.test -- npx @better-auth/cli migrate --config server/src/config/auth.js -y
-          npx dotenv -e .env.test -- node server/src/data/migrate.js
+          npx @better-auth/cli migrate --config src/config/auth.js -y
+          node src/data/migrate.js
 
       - name: Run Jest tests
         run: npm test
