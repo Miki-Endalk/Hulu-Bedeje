@@ -180,3 +180,8 @@ ADD COLUMN IF NOT EXISTS completed_at TIMESTAMP WITH TIME ZONE;
 -- Allow payment_method to be NULL while settlement is 'pending' (set when artisan confirms)
 ALTER TABLE settlements
 ALTER COLUMN payment_method DROP NOT NULL;
+
+-- Store labor vs. 10% platform fee breakdown on settlements
+ALTER TABLE settlements
+ADD COLUMN IF NOT EXISTS labor_amount DECIMAL(10, 2) NOT NULL DEFAULT 0.00 CHECK (labor_amount >= 0),
+ADD COLUMN IF NOT EXISTS platform_fee DECIMAL(10, 2) NOT NULL DEFAULT 0.00 CHECK (platform_fee >= 0);
