@@ -5,9 +5,12 @@ import { toNodeHandler, fromNodeHeaders } from "better-auth/node";
 import { auth } from "./config/auth.js";
 import { requireAuth } from "./middleware/auth.middleware.js";
 import { requireRole } from "./middleware/role.middleware.js";
+
 import healthRoutes from "./routes/health.route.js";
 import authTestRoutes from "./routes/authTest.route.js";
 import categoriesRoutes from "./routes/categories.route.js";
+import addressRoutes from "./routes/address.route.js"
+
 import artisansRoutes from "./routes/artisans.route.js";
 
 const app = express();
@@ -82,7 +85,10 @@ app.get("/auth/google", async (req, res) => {
 
 app.use("/api/v1/health", healthRoutes);
 app.use("/api/v1/auth/test", authTestRoutes);
+
 app.use("/api/categories", categoriesRoutes);
+app.use("/api/v1/addresses", addressRoutes);
+
 app.use("/api/artisans", artisansRoutes);
 
 // 404 Fallback Handler
