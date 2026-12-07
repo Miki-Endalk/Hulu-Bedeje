@@ -12,6 +12,7 @@ const createAppError = (message, statusCode, code) => {
   return error;
 };
 
+// SUBMIT KYC APPLICATION
 export const submitKycApplication = async (userId, payload) => {
   const {
     nationalIdNumber,
@@ -21,7 +22,6 @@ export const submitKycApplication = async (userId, payload) => {
     certificate,
   } = payload;
 
-  // 1. Validate required fields
   if (
     typeof nationalIdNumber !== "string" ||
     !nationalIdNumber.trim()
@@ -50,46 +50,33 @@ export const submitKycApplication = async (userId, payload) => {
     }
   }
 
-  // 2. Find the artisan profile belonging to this user
   const artisan = await artisansService.getMyArtisanProfile(userId);
 
-  // 3. Generate an application ID before uploading
   const applicationId = randomUUID();
-
   const uploadedPaths = [];
 
   try {
-    // 4. Upload documents to private Supabase Storage
     const residentialDocumentPath = await uploadKycFile(
-      residentialDocument,
-      artisan.id,
-      applicationId
+      residentialDocument, artisan.id, applicationId
     );
     uploadedPaths.push(residentialDocumentPath);
 
     const idCardFrontPath = await uploadKycFile(
-      idCardFront,
-      artisan.id,
-      applicationId
+      idCardFront, artisan.id, applicationId
     );
     uploadedPaths.push(idCardFrontPath);
 
     const idCardBackPath = await uploadKycFile(
-      idCardBack,
-      artisan.id,
-      applicationId
+      idCardBack, artisan.id, applicationId
     );
     uploadedPaths.push(idCardBackPath);
 
     const certificatePath = await uploadKycFile(
-      certificate,
-      artisan.id,
-      applicationId
+      certificate, artisan.id, applicationId
     );
     uploadedPaths.push(certificatePath);
 
-    // 5. Save application details in PostgreSQL
-    const application = await kycRepository.createKycApplication({
+    return await kycRepository.createKycApplication({
       applicationId,
       artisanId: artisan.id,
       nationalIdNumber: nationalIdNumber.trim(),
@@ -98,16 +85,11 @@ export const submitKycApplication = async (userId, payload) => {
       idCardBackPath,
       certificatePath,
     });
-
-    return application;
   } catch (error) {
-    // 6. Clean up uploaded files if submission fails
     if (uploadedPaths.length > 0) {
       const { error: cleanupError } = await import("../config/supabase.js")
         .then(({ default: supabase }) =>
-          supabase.storage
-            .from("kyc-documents")
-            .remove(uploadedPaths)
+          supabase.storage.from("kyc-documents").remove(uploadedPaths)
         );
 
       if (cleanupError) {
@@ -117,4 +99,126 @@ export const submitKycApplication = async (userId, payload) => {
 
     throw error;
   }
+};
+
+// ARTISAN: GET MY KYC STATUS
+export const getMyKycStatus = async (userId) => {
+  const application = await kycRepository.getApplicationByArtisanUserId(userId);
+
+  if (!application) {
+    throw createAppError(
+      "No KYC application found.",
+      404,
+      "KYC_NOT_FOUND"
+    );
+  }
+
+  return {
+    applicationId: application.id,
+    status: application.status,
+    submittedAt: application.submitted_at,
+    reviewedAt: application.reviewed_at,
+    rejectionReason: application.rejection_reason,
+  };
+};
+
+// ADMIN: LIST KYC APPLICATIONS
+export const getKycApplications = async ({
+  status,
+  page = 1,
+  limit = 20,
+} = {}) => {
+  const allowedStatuses = ["pending", "approved", "rejected"];
+
+  if (status && !allowedStatuses.includes(status)) {
+    throw createAppError(
+      "Invalid KYC status.",
+      400,
+      "VALIDATION_ERROR"
+    );
+  }
+
+  page = Number(page);
+  limit = Number(limit);
+
+  if (
+    !Number.isInteger(page) || page < 1 ||
+    !Number.isInteger(limit) || limit < 1 || limit > 100
+  ) {
+    throw createAppError(
+      "Invalid pagination parameters.",
+      400,
+      "VALIDATION_ERROR"
+    );
+  }
+
+  return kycRepository.getKycApplications({
+    status,
+    limit,
+    offset: (page - 1) * limit,
+  });
+};
+
+// ADMIN: GET APPLICATION DETAILS
+export const getKycApplicationById = async (applicationId) => {
+  const application = await kycRepository.getApplicationById(applicationId);
+
+  if (!application) {
+    throw createAppError(
+      "KYC application not found.",
+      404,
+      "KYC_NOT_FOUND"
+    );
+  }
+
+  return application;
+};
+
+// ADMIN: APPROVE APPLICATION
+export const approveKycApplication = async (applicationId, adminId) => {
+  const application = await kycRepository.approveApplication(
+    applicationId,
+    adminId
+  );
+
+  if (!application) {
+    throw createAppError(
+      "Application not found or is no longer pending.",
+      404,
+      "KYC_NOT_FOUND"
+    );
+  }
+
+  return application;
+};
+
+// ADMIN: REJECT APPLICATION
+export const rejectKycApplication = async (
+  applicationId,
+  adminId,
+  reason
+) => {
+  if (typeof reason !== "string" || !reason.trim()) {
+    throw createAppError(
+      "Rejection reason is required.",
+      400,
+      "VALIDATION_ERROR"
+    );
+  }
+
+  const application = await kycRepository.rejectApplication(
+    applicationId,
+    adminId,
+    reason.trim()
+  );
+
+  if (!application) {
+    throw createAppError(
+      "Application not found or is no longer pending.",
+      404,
+      "KYC_NOT_FOUND"
+    );
+  }
+
+  return application;
 };
