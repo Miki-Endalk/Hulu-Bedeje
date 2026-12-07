@@ -7,7 +7,6 @@
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "db:migrate": "npx @better-auth/cli migrate --config src/config/auth.js -y && node src/data/migrate.js",
-    "db-migrate-test": "npx dotenv-cli -e .env.test -- npx @better-auth/cli migrate --config src/config/auth.js -y && npx dotenv-cli -e .env.test -- node src/data/migrate.js",
     "test": "cross-env NODE_ENV=test NODE_OPTIONS=--experimental-vm-modules jest --runInBand",
     "test:watch": "cross-env NODE_ENV=test NODE_OPTIONS=--experimental-vm-modules jest --watch"
   },
@@ -30,6 +29,7 @@
     "dotenv-cli": "^11.1.0",
     "jest": "^30.5.2",
     "nodemon": "^3.1.14",
+    "supabase": "^3.5.0",
     "supertest": "^7.3.1"
   }
 }
