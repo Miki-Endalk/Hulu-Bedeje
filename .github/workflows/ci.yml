@@ -56,6 +56,7 @@ jobs:
           GOOGLE_CLIENT_SECRET=test-google-client-secret
           SUPABASE_URL=${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY=${{ secrets.SUPABASE_SECRET_KEY }}
+          
           EOF
 
       - name: Run database migrations
