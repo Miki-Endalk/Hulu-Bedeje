@@ -17,7 +17,8 @@ Handles artisan application, public directory discovery, artisan profiles, and a
   "categoryId": "7b8311d9-c081-42e5-b1a9-3d1fa82cf914",
   "experienceYears": 4,
   "serviceArea": "Bole, Kirkos",
-  "bio": "Specialized in emergency plumbing, drain clearance, and water pipe installations."
+  "bio": "Specialized in emergency plumbing, drain clearance, and water pipe installations.",
+  "hourlyRate": 400.00
 }
 ```
 
@@ -62,6 +63,7 @@ Handles artisan application, public directory discovery, artisan profiles, and a
       "experienceYears": 4,
       "rating": 4.8,
       "reviewCount": 18,
+      "hourlyRate": 400.00,
       "availabilityStatus": "available"
     }
   ]
@@ -90,6 +92,7 @@ Handles artisan application, public directory discovery, artisan profiles, and a
     "experienceYears": 4,
     "rating": 4.8,
     "reviewCount": 18,
+    "hourlyRate": 400.00,
     "availabilityStatus": "available"
   }
 }
