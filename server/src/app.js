@@ -9,12 +9,11 @@ import { requireRole } from "./middleware/role.middleware.js";
 import healthRoutes from "./routes/health.route.js";
 import authTestRoutes from "./routes/authTest.route.js";
 import categoriesRoutes from "./routes/categories.route.js";
-import servicesRoutes from "./routes/services.route.js";
 import addressRoutes from "./routes/address.route.js"
 
 import artisansRoutes from "./routes/artisans.route.js";
 import kycRoutes from "./routes/kyc.route.js";
-import adminRoutes from "./routes/admin.route.js";
+import adminKycRoutes from "./routes/adminKyc.route.js";
 
 const app = express();
 
@@ -90,12 +89,12 @@ app.use("/api/v1/health", healthRoutes);
 app.use("/api/v1/auth/test", authTestRoutes);
 
 app.use("/api/categories", categoriesRoutes);
-app.use("/api/v1/services", servicesRoutes);
 app.use("/api/v1/addresses", addressRoutes);
 
-app.use("/api/artisans", artisansRoutes);
 app.use("/api/v1/kyc", kycRoutes);
-app.use("/api/v1/admin", adminRoutes);
+app.use("/api/v1/admin/kyc", adminKycRoutes);
+
+app.use("/api/artisans", artisansRoutes);
 
 // 404 Fallback Handler
 app.use((req, res) => {
