@@ -1,0 +1,78 @@
+import { API_BASE_URL } from "./auth-client";
+
+/**
+ * Sends an authenticated JSON request to the Hulu-Bedeje Express API.
+ * Always includes credentials so Better Auth session cookies are forwarded.
+ */
+async function apiRequest(path, options = {}) {
+  const { headers, body, ...rest } = options;
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...headers,
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    ...rest,
+  });
+
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok || (payload && payload.success === false)) {
+    const error = new Error(
+      payload?.message || `Request failed with status ${response.status}`
+    );
+    error.status = response.status;
+    error.code = payload?.code || "API_ERROR";
+    throw error;
+  }
+
+  return payload;
+}
+
+export const api = {
+  // Health
+  getHealth: () => apiRequest("/api/v1/health"),
+
+  // Categories & Services
+  getCategories: () => apiRequest("/api/categories"),
+  getCategoryById: (id) => apiRequest(`/api/categories/${id}`),
+  getServices: (categoryId) =>
+    apiRequest(
+      categoryId
+        ? `/api/v1/services?categoryId=${encodeURIComponent(categoryId)}`
+        : "/api/v1/services"
+    ),
+
+  // Customer Addresses
+  getMyAddresses: () => apiRequest("/api/v1/addresses"),
+  createAddress: (data) =>
+    apiRequest("/api/v1/addresses", {
+      method: "POST",
+      body: data,
+    }),
+  deleteAddress: (id) =>
+    apiRequest(`/api/v1/addresses/${id}`, {
+      method: "DELETE",
+    }),
+
+  // Artisans
+  createArtisan: (data) =>
+    apiRequest("/api/artisans", {
+      method: "POST",
+      body: data,
+    }),
+  getMyArtisanProfile: () => apiRequest("/api/artisans/me"),
+  updateMyArtisanProfile: (data) =>
+    apiRequest("/api/artisans/me", {
+      method: "PATCH",
+      body: data,
+    }),
+};
+
