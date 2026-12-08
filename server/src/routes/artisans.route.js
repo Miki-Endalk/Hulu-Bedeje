@@ -4,11 +4,13 @@ import { requireRole } from "../middleware/role.middleware.js";
 import {
   createArtisan,
   getMyArtisanProfile,
+  listVerifiedArtisans,
   updateMyArtisanProfile,
 } from "../controllers/artisans.controller.js";
 
 const router = express.Router();
 
+router.get("/", listVerifiedArtisans);
 router.post("/", requireAuth, requireRole("customer", "artisan"), createArtisan);
 router.get("/me", requireAuth, requireRole("artisan"), getMyArtisanProfile);
 router.patch("/me", requireAuth, requireRole("artisan"), updateMyArtisanProfile);

@@ -9,6 +9,8 @@ export default function Navbar() {
   const router = useRouter();
   const { data: session, isPending } = useSession();
 
+  const isAuthPage = pathname === "/login" || pathname === "/register";
+
   const handleSignOut = async () => {
     await signOut();
     router.push("/login");
@@ -19,6 +21,42 @@ export default function Navbar() {
     `text-sm font-medium transition-colors ${
       active ? "text-white" : "text-slate-300 hover:text-white"
     }`;
+
+  if (isAuthPage) {
+    return (
+      <header className="border-b border-slate-800 bg-[#0D1526]">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+          <Link href="/" className="flex items-center gap-2.5 text-white">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB] text-white shadow-xs">
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z"
+                />
+              </svg>
+            </span>
+            <span className="text-base font-bold tracking-tight">
+              Hulu-Bedeje
+            </span>
+          </Link>
+
+          <Link
+            href="/"
+            className="text-xs font-medium text-slate-300 transition hover:text-white"
+          >
+            Back to Home
+          </Link>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-800 bg-[#0D1526]">
@@ -49,11 +87,19 @@ export default function Navbar() {
             Services
           </Link>
           <Link
-            href={session?.user ? "/dashboard" : "/#services"}
-            className={linkClass(pathname === "/dashboard")}
+            href="/artisans"
+            className={linkClass(pathname === "/artisans")}
           >
-            {session?.user ? "My Addresses" : "Find Artisans"}
+            Find Artisans
           </Link>
+          {session?.user && (
+            <Link
+              href="/dashboard"
+              className={linkClass(pathname === "/dashboard")}
+            >
+              My Addresses
+            </Link>
+          )}
           <Link href="/#how-it-works" className={linkClass(false)}>
             How It Works
           </Link>

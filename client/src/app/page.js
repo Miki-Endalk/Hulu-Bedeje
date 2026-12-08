@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 
 const ADDIS_SUB_CITIES = [
@@ -119,6 +120,7 @@ function CategoryIcon({ slug }) {
 }
 
 export default function HomePage() {
+  const router = useRouter();
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedSubCity, setSelectedSubCity] = useState("");
@@ -158,8 +160,11 @@ export default function HomePage() {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    const el = document.getElementById("services");
-    if (el) el.scrollIntoView({ behavior: "smooth" });
+    const params = new URLSearchParams();
+    if (selectedCategory) params.set("categoryId", selectedCategory);
+    if (selectedSubCity) params.set("subCity", selectedSubCity);
+    const qs = params.toString();
+    router.push(qs ? `/artisans?${qs}` : "/artisans");
   };
 
   return (

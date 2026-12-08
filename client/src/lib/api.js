@@ -63,6 +63,15 @@ export const api = {
     }),
 
   // Artisans
+  getArtisans: (filters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.categoryId) params.set("categoryId", filters.categoryId);
+    if (filters.serviceArea) params.set("serviceArea", filters.serviceArea);
+    if (filters.availableOnly) params.set("availableOnly", "true");
+    if (filters.search) params.set("search", filters.search);
+    const qs = params.toString();
+    return apiRequest(qs ? `/api/artisans?${qs}` : "/api/artisans");
+  },
   createArtisan: (data) =>
     apiRequest("/api/artisans", {
       method: "POST",

@@ -224,7 +224,7 @@ export default function ServicesPage() {
                     </div>
 
                     <Link
-                      href={`/dashboard?category=${cat.id}`}
+                      href={`/artisans?categoryId=${cat.id}`}
                       className="rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
                     >
                       {FIND_BUTTON_LABELS[cat.slug] || `Find ${cat.name}`} &rarr;
