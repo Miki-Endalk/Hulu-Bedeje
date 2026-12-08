@@ -196,3 +196,16 @@ export const listVerifiedArtisans = async (query = {}) => {
     search: typeof search === "string" ? search.trim() : null,
   });
 };
+
+export const getVerifiedArtisanDetail = async (artisanId) => {
+  if (!UUID_REGEX.test(artisanId ?? "")) {
+    throw createAppError("Invalid artisan ID format.", 400, "INVALID_ID");
+  }
+
+  const artisan = await artisansRepository.findVerifiedArtisanDetailById(artisanId);
+  if (!artisan) {
+    throw createAppError("Verified artisan not found.", 404, "ARTISAN_NOT_FOUND");
+  }
+
+  return artisan;
+};

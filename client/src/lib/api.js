@@ -72,6 +72,7 @@ export const api = {
     const qs = params.toString();
     return apiRequest(qs ? `/api/artisans?${qs}` : "/api/artisans");
   },
+  getArtisanById: (id) => apiRequest(`/api/artisans/${id}`),
   createArtisan: (data) =>
     apiRequest("/api/artisans", {
       method: "POST",
@@ -82,6 +83,27 @@ export const api = {
     apiRequest("/api/artisans/me", {
       method: "PATCH",
       body: data,
+    }),
+
+  // KYC
+  submitKyc: (data) =>
+    apiRequest("/api/v1/kyc", {
+      method: "POST",
+      body: data,
+    }),
+  getMyKyc: () => apiRequest("/api/v1/kyc/me"),
+
+  // Admin KYC Approvals
+  getAdminKycList: (status = "pending") =>
+    apiRequest(`/api/v1/admin/kyc?status=${encodeURIComponent(status)}`),
+  approveKyc: (id) =>
+    apiRequest(`/api/v1/admin/kyc/${id}/approve`, {
+      method: "PATCH",
+    }),
+  rejectKyc: (id, rejectionReason) =>
+    apiRequest(`/api/v1/admin/kyc/${id}/reject`, {
+      method: "PATCH",
+      body: { rejectionReason },
     }),
 };
 

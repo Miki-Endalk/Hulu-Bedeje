@@ -138,7 +138,7 @@ function ArtisansContent() {
                       setFilters((prev) => ({ ...prev, search: e.target.value }))
                     }
                     placeholder="Name or skill..."
-                    className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-[#2563EB]"
+                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#2563EB]"
                   />
                 </div>
 
@@ -154,7 +154,7 @@ function ArtisansContent() {
                         categoryId: e.target.value,
                       }))
                     }
-                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#2563EB]"
+                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#2563EB]"
                   >
                     <option value="">All Categories</option>
                     {categories.map((cat) => (
@@ -177,7 +177,7 @@ function ArtisansContent() {
                         serviceArea: e.target.value,
                       }))
                     }
-                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#2563EB]"
+                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#2563EB]"
                   >
                     <option value="">All Sub-Cities</option>
                     {ADDIS_SUB_CITIES.map((sc) => (
@@ -230,8 +230,7 @@ function ArtisansContent() {
                   No verified artisans match these filters yet
                 </h2>
                 <p className="mt-1.5 text-sm text-slate-600">
-                  Only artisans with <code>is_verified = TRUE</code> in
-                  PostgreSQL appear here.
+                  Only KYC-verified artisans approved by our team appear here.
                 </p>
                 <div className="mt-5 flex justify-center gap-3">
                   <button
@@ -329,13 +328,12 @@ function ArtisansContent() {
 
                       {/* Actions */}
                       <div className="mt-4 grid grid-cols-2 gap-3">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedArtisan(artisan)}
-                          className="rounded-lg border border-slate-200 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                        <Link
+                          href={`/artisans/${artisan.id}`}
+                          className="rounded-lg border border-slate-200 py-2 text-center text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                         >
                           View Profile
-                        </button>
+                        </Link>
                         <Link
                           href={
                             session?.user

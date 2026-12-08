@@ -13,6 +13,8 @@ import servicesRoutes from "./routes/services.route.js";
 import addressRoutes from "./routes/address.route.js"
 
 import artisansRoutes from "./routes/artisans.route.js";
+import kycRoutes from "./routes/kyc.route.js";
+import adminRoutes from "./routes/admin.route.js";
 
 const app = express();
 
@@ -92,6 +94,8 @@ app.use("/api/v1/services", servicesRoutes);
 app.use("/api/v1/addresses", addressRoutes);
 
 app.use("/api/artisans", artisansRoutes);
+app.use("/api/v1/kyc", kycRoutes);
+app.use("/api/v1/admin", adminRoutes);
 
 // 404 Fallback Handler
 app.use((req, res) => {

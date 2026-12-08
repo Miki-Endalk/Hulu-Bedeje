@@ -111,6 +111,14 @@ export default function Navbar() {
               Artisan Portal
             </Link>
           )}
+          {session?.user?.role === "administrator" && (
+            <Link
+              href="/admin"
+              className={linkClass(pathname === "/admin")}
+            >
+              Admin KYC
+            </Link>
+          )}
         </nav>
 
         {/* Right Actions */}
