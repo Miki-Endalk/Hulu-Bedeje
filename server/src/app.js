@@ -9,6 +9,7 @@ import { requireRole } from "./middleware/role.middleware.js";
 import healthRoutes from "./routes/health.route.js";
 import authTestRoutes from "./routes/authTest.route.js";
 import categoriesRoutes from "./routes/categories.route.js";
+import servicesRoutes from "./routes/services.route.js";
 import addressRoutes from "./routes/address.route.js"
 
 import artisansRoutes from "./routes/artisans.route.js";
@@ -89,6 +90,7 @@ app.use("/api/v1/health", healthRoutes);
 app.use("/api/v1/auth/test", authTestRoutes);
 
 app.use("/api/categories", categoriesRoutes);
+app.use("/api/v1/services", servicesRoutes);
 app.use("/api/v1/addresses", addressRoutes);
 
 app.use("/api/v1/kyc", kycRoutes);

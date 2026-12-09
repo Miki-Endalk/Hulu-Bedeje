@@ -93,3 +93,129 @@ export const updateProfileByUserId = async (userId, updates) => {
 
   return rows[0] || null;
 };
+
+export const findVerifiedArtisans = async ({
+  categoryId = null,
+  serviceArea = null,
+  availableOnly = false,
+  search = null,
+} = {}) => {
+  const conditions = ["artisan.is_verified = TRUE"];
+  const values = [];
+
+  if (categoryId) {
+    values.push(categoryId);
+    conditions.push(`artisan.category_id = $${values.length}`);
+  }
+
+  if (serviceArea) {
+    values.push(`%${serviceArea}%`);
+    conditions.push(`artisan.service_area ILIKE $${values.length}`);
+  }
+
+  if (availableOnly) {
+    conditions.push(`artisan.availability_status = 'available'`);
+  }
+
+  if (search) {
+    values.push(`%${search}%`);
+    conditions.push(
+      `(u.name ILIKE $${values.length} OR category.name ILIKE $${values.length} OR COALESCE(artisan.bio, '') ILIKE $${values.length})`
+    );
+  }
+
+  const { rows } = await pool.query(
+    `SELECT
+       artisan.id,
+       artisan.user_id,
+       u.name,
+       u.image,
+       artisan.category_id,
+       category.name AS category_name,
+       category.slug AS category_slug,
+       artisan.experience_years,
+       artisan.service_area,
+       artisan.bio,
+       artisan.rating,
+       artisan.review_count,
+       artisan.hourly_rate,
+       artisan.availability_status,
+       artisan.is_verified
+     FROM artisans AS artisan
+     JOIN "user" AS u ON u.id = artisan.user_id
+     JOIN categories AS category ON category.id = artisan.category_id
+     WHERE ${conditions.join(" AND ")}
+     ORDER BY artisan.rating DESC, artisan.review_count DESC, u.name ASC`,
+    values
+  );
+
+  return rows;
+};
+
+export const findVerifiedArtisanDetailById = async (artisanId) => {
+  const { rows: artisanRows } = await pool.query(
+    `SELECT
+       artisan.id,
+       artisan.user_id,
+       u.name,
+       u.image,
+       artisan.category_id,
+       category.name AS category_name,
+       category.slug AS category_slug,
+       artisan.experience_years,
+       artisan.service_area,
+       artisan.bio,
+       artisan.rating,
+       artisan.review_count,
+       artisan.hourly_rate,
+       artisan.availability_status,
+       artisan.is_verified,
+       (
+         SELECT COUNT(*)::int
+         FROM bookings b
+         WHERE b.artisan_id = artisan.id
+           AND b.status IN ('COMPLETED', 'SETTLED', 'REVIEWED')
+       ) AS completed_jobs_count
+     FROM artisans AS artisan
+     JOIN "user" AS u ON u.id = artisan.user_id
+     JOIN categories AS category ON category.id = artisan.category_id
+     WHERE artisan.id = $1 AND artisan.is_verified = TRUE`,
+    [artisanId]
+  );
+
+  const artisan = artisanRows[0];
+  if (!artisan) return null;
+
+  const [specialtiesRes, reviewsRes] = await Promise.all([
+    pool.query(
+      `SELECT id, name, description
+       FROM services
+       WHERE category_id = $1 AND is_active = TRUE
+       ORDER BY created_at ASC`,
+      [artisan.category_id]
+    ),
+    pool.query(
+      `SELECT
+         r.id,
+         r.rating,
+         r.comment,
+         r.created_at,
+         reviewer.name AS reviewer_name,
+         addr.sub_city,
+         addr.neighborhood
+       FROM reviews r
+       JOIN "user" reviewer ON reviewer.id = r.reviewer_id
+       JOIN bookings b ON b.id = r.booking_id
+       LEFT JOIN addresses addr ON addr.id = b.address_id
+       WHERE r.reviewed_user_id = $1
+       ORDER BY r.created_at DESC`,
+      [artisan.user_id]
+    ),
+  ]);
+
+  return {
+    ...artisan,
+    specialties: specialtiesRes.rows,
+    reviews: reviewsRes.rows,
+  };
+};
