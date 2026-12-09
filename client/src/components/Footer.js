@@ -74,13 +74,8 @@ export default function Footer() {
               </Link>
             </li>
             <li>
-              <Link href="/artisan" className="hover:text-white">
+              <Link href="/register" className="hover:text-white">
                 Join as an Artisan
-              </Link>
-            </li>
-            <li>
-              <Link href="/dashboard" className="hover:text-white">
-                Manage Addresses
               </Link>
             </li>
           </ul>

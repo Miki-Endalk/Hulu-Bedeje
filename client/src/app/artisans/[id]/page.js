@@ -180,11 +180,7 @@ function ArtisanProfileContent() {
                 </p>
               </div>
               <Link
-                href={
-                  session?.user
-                    ? `/dashboard?artisanId=${artisan.id}`
-                    : "/login"
-                }
+                href={session?.user ? "/artisans" : "/login"}
                 className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700"
               >
                 Request Booking

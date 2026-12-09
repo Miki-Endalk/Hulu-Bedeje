@@ -92,33 +92,9 @@ export default function Navbar() {
           >
             Find Artisans
           </Link>
-          {session?.user && (
-            <Link
-              href="/dashboard"
-              className={linkClass(pathname === "/dashboard")}
-            >
-              My Addresses
-            </Link>
-          )}
           <Link href="/#how-it-works" className={linkClass(false)}>
             How It Works
           </Link>
-          {session?.user && (
-            <Link
-              href="/artisan"
-              className={linkClass(pathname === "/artisan")}
-            >
-              Artisan Portal
-            </Link>
-          )}
-          {session?.user?.role === "administrator" && (
-            <Link
-              href="/admin"
-              className={linkClass(pathname === "/admin")}
-            >
-              Admin KYC
-            </Link>
-          )}
         </nav>
 
         {/* Right Actions */}
@@ -163,22 +139,15 @@ export default function Navbar() {
 
       {/* Mobile Navigation */}
       <div className="flex items-center justify-center gap-5 border-t border-slate-800 px-4 py-2 md:hidden">
-        <Link href="/#services" className="text-xs font-medium text-slate-300 hover:text-white">
+        <Link href="/services" className="text-xs font-medium text-slate-300 hover:text-white">
           Services
+        </Link>
+        <Link href="/artisans" className="text-xs font-medium text-slate-300 hover:text-white">
+          Find Artisans
         </Link>
         <Link href="/#how-it-works" className="text-xs font-medium text-slate-300 hover:text-white">
           How It Works
         </Link>
-        {session?.user && (
-          <>
-            <Link href="/dashboard" className="text-xs font-medium text-slate-300 hover:text-white">
-              Addresses
-            </Link>
-            <Link href="/artisan" className="text-xs font-medium text-slate-300 hover:text-white">
-              Artisan Portal
-            </Link>
-          </>
-        )}
       </div>
     </header>
   );
