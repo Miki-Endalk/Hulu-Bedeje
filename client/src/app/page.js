@@ -235,7 +235,7 @@ export default function HomePage() {
             {/* Artisan CTA + Offline Settlement Note */}
             <div className="mt-5 flex flex-wrap items-center gap-4">
               <Link
-                href="/artisan"
+                href="/register"
                 className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
               >
                 <svg

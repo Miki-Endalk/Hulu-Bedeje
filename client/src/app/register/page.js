@@ -7,7 +7,6 @@ import { signIn, signUp } from "@/lib/auth-client";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const [accountType, setAccountType] = useState("customer");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,7 +31,7 @@ export default function RegisterPage() {
         return;
       }
 
-      router.push(accountType === "artisan" ? "/artisan" : "/dashboard");
+      router.push("/");
       router.refresh();
     } catch (err) {
       setError(err.message || "Registration failed.");
@@ -46,9 +45,7 @@ export default function RegisterPage() {
     try {
       await signIn.social({
         provider: "google",
-        callbackURL: `${window.location.origin}${
-          accountType === "artisan" ? "/artisan" : "/dashboard"
-        }`,
+        callbackURL: `${window.location.origin}/`,
       });
     } catch (err) {
       setError(err.message || "Google sign-up failed.");
@@ -63,42 +60,8 @@ export default function RegisterPage() {
             Create Your Account
           </h1>
           <p className="mt-2 text-xs leading-relaxed text-slate-500">
-            Choose whether you want to book services or apply as a verified
-            artisan in Addis Ababa.
+            Start as a Customer to book verified artisans in Addis Ababa.
           </p>
-        </div>
-
-        {/* Account Type Choice */}
-        <div className="mt-5 grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={() => setAccountType("customer")}
-            className={`rounded-xl border p-3 text-left transition ${
-              accountType === "customer"
-                ? "border-[#2563EB] bg-[#F4F8FF]"
-                : "border-slate-200 bg-white hover:bg-slate-50"
-            }`}
-          >
-            <p className="text-xs font-bold text-slate-900">Customer</p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              Book verified artisans
-            </p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setAccountType("artisan")}
-            className={`rounded-xl border p-3 text-left transition ${
-              accountType === "artisan"
-                ? "border-[#2563EB] bg-[#F4F8FF]"
-                : "border-slate-200 bg-white hover:bg-slate-50"
-            }`}
-          >
-            <p className="text-xs font-bold text-slate-900">Artisan</p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              Requires KYC &amp; Admin approval
-            </p>
-          </button>
         </div>
 
         {error && (
@@ -279,9 +242,9 @@ export default function RegisterPage() {
               />
             </svg>
             <span>
-              {accountType === "artisan"
-                ? "After creating your account, you will complete your Artisan profile and submit National ID & trade documents for Admin KYC approval before appearing publicly."
-                : "All accounts start as Customer. You can also apply for Artisan KYC verification inside your account at any time."}
+              All accounts start as Customer. Want to offer services? You can
+              apply for Artisan KYC verification inside your account after
+              signing up.
             </span>
           </div>
 

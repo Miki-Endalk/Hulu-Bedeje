@@ -241,7 +241,7 @@ function ArtisansContent() {
                     Reset Filters
                   </button>
                   <Link
-                    href="/artisan"
+                    href="/register"
                     className="rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
                   >
                     Join as an Artisan
@@ -337,7 +337,7 @@ function ArtisansContent() {
                         <Link
                           href={
                             session?.user
-                              ? `/dashboard?artisanId=${artisan.id}`
+                              ? `/artisans/${artisan.id}`
                               : "/login"
                           }
                           className="rounded-lg bg-[#2563EB] py-2 text-center text-xs font-semibold text-white transition hover:bg-blue-700"
@@ -407,7 +407,7 @@ function ArtisansContent() {
               <Link
                 href={
                   session?.user
-                    ? `/dashboard?artisanId=${selectedArtisan.id}`
+                    ? `/artisans/${selectedArtisan.id}`
                     : "/login"
                 }
                 className="rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white"

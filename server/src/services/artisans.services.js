@@ -181,3 +181,31 @@ export const updateMyArtisanProfile = async (userId, payload = {}) => {
 
   return artisan;
 };
+
+export const listVerifiedArtisans = async (query = {}) => {
+  const { categoryId, serviceArea, availableOnly, search } = query;
+
+  if (categoryId && !UUID_REGEX.test(categoryId)) {
+    throw createAppError("Invalid categoryId format.", 400, "VALIDATION_ERROR");
+  }
+
+  return artisansRepository.findVerifiedArtisans({
+    categoryId: categoryId || null,
+    serviceArea: typeof serviceArea === "string" ? serviceArea.trim() : null,
+    availableOnly: availableOnly === "true" || availableOnly === true,
+    search: typeof search === "string" ? search.trim() : null,
+  });
+};
+
+export const getVerifiedArtisanDetail = async (artisanId) => {
+  if (!UUID_REGEX.test(artisanId ?? "")) {
+    throw createAppError("Invalid artisan ID format.", 400, "INVALID_ID");
+  }
+
+  const artisan = await artisansRepository.findVerifiedArtisanDetailById(artisanId);
+  if (!artisan) {
+    throw createAppError("Verified artisan not found.", 404, "ARTISAN_NOT_FOUND");
+  }
+
+  return artisan;
+};
