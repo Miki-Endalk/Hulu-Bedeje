@@ -5,20 +5,12 @@ import {
   createArtisan,
   getMyArtisanProfile,
   updateMyArtisanProfile,
-  getPublicArtisanProfile
 } from "../controllers/artisans.controller.js";
 
-const createArtisanRouter = (getArtisanById) => {
-  const router = express.Router();
+const router = express.Router();
 
-  router.get("/", listVerifiedArtisans);
-  router.post("/", requireAuth, requireRole("customer", "artisan"), createArtisan);
-  router.get("/me", requireAuth, requireRole("artisan"), getMyArtisanProfile);
-  router.patch("/me", requireAuth, requireRole("artisan"), updateMyArtisanProfile);
-  router.get("/:id", getArtisanById);
+router.post("/", requireAuth, requireRole("customer", "artisan"), createArtisan);
+router.get("/me", requireAuth, requireRole("artisan"), getMyArtisanProfile);
+router.patch("/me", requireAuth, requireRole("artisan"), updateMyArtisanProfile);
 
-  return router;
-};
-
-export const publicArtisanRouter = createArtisanRouter(getPublicArtisanProfile);
-export default createArtisanRouter(getVerifiedArtisanById);
+export default router;
