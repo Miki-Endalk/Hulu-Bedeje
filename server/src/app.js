@@ -14,6 +14,7 @@ import addressRoutes from "./routes/address.route.js"
 import bookingRoutes from "./routes/bookings.route.js"
 
 import artisansRoutes from "./routes/artisans.route.js";
+import artisansV1Routes from "./routes/artisans.v1.route.js";
 import kycRoutes from "./routes/kyc.route.js";
 import adminKycRoutes from "./routes/adminKyc.route.js";
 
@@ -98,6 +99,7 @@ app.use("/api/v1/kyc", kycRoutes);
 app.use("/api/v1/admin/kyc", adminKycRoutes);
 
 app.use("/api/artisans", artisansRoutes);
+app.use("/api/v1/artisans", artisansV1Routes);
 app.use("/api/v1/bookings", bookingRoutes);
 
 // 404 Fallback Handler
