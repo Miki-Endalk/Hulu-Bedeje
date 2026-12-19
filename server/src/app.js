@@ -11,7 +11,7 @@ import authTestRoutes from "./routes/authTest.route.js";
 import categoriesRoutes from "./routes/categories.route.js";
 import addressRoutes from "./routes/address.route.js"
 
-import artisansRoutes from "./routes/artisans.route.js";
+import artisansRoutes, { publicArtisanRouter } from "./routes/artisans.route.js";
 import kycRoutes from "./routes/kyc.route.js";
 import adminKycRoutes from "./routes/adminKyc.route.js";
 
@@ -95,6 +95,11 @@ app.use("/api/v1/kyc", kycRoutes);
 app.use("/api/v1/admin/kyc", adminKycRoutes);
 
 app.use("/api/artisans", artisansRoutes);
+<<<<<<< Updated upstream
+=======
+app.use("/api/v1/artisans", publicArtisanRouter);
+app.use("/api/v1/bookings", bookingRoutes);
+>>>>>>> Stashed changes
 
 // 404 Fallback Handler
 app.use((req, res) => {

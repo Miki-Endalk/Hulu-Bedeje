@@ -181,3 +181,56 @@ export const updateMyArtisanProfile = async (userId, payload = {}) => {
 
   return artisan;
 };
+
+export const listVerifiedArtisans = async (query = {}) => {
+  const { categoryId, serviceArea, availableOnly, search } = query;
+
+  if (categoryId && !UUID_REGEX.test(categoryId)) {
+    throw createAppError("Invalid categoryId format.", 400, "VALIDATION_ERROR");
+  }
+
+  return artisansRepository.findVerifiedArtisans({
+    categoryId: categoryId || null,
+    serviceArea: typeof serviceArea === "string" ? serviceArea.trim() : null,
+    availableOnly: availableOnly === "true" || availableOnly === true,
+    search: typeof search === "string" ? search.trim() : null,
+  });
+};
+
+export const getVerifiedArtisanDetail = async (artisanId) => {
+  if (!UUID_REGEX.test(artisanId ?? "")) {
+    throw createAppError("Invalid artisan ID format.", 400, "INVALID_ID");
+  }
+
+  const artisan = await artisansRepository.findVerifiedArtisanDetailById(artisanId);
+  if (!artisan) {
+    throw createAppError("Verified artisan not found.", 404, "ARTISAN_NOT_FOUND");
+  }
+
+  return artisan;
+};
+
+export const getPublicArtisanProfile = async (artisanId) => {
+  if (!UUID_REGEX.test(artisanId ?? "")) {
+    throw createAppError("Invalid artisan ID.", 400, "VALIDATION_ERROR");
+  }
+
+  const artisan = await artisansRepository.findPublicProfileById(artisanId);
+
+  if (!artisan) {
+    throw createAppError("Artisan not found.", 404, "ARTISAN_NOT_FOUND");
+  }
+
+  return {
+    id: artisan.id,
+    name: artisan.name,
+    category: artisan.category,
+    bio: artisan.bio,
+    serviceArea: artisan.service_area,
+    experienceYears: artisan.experience_years,
+    rating: artisan.rating,
+    reviewCount: artisan.review_count,
+    hourlyRate: artisan.hourly_rate,
+    availabilityStatus: artisan.availability_status,
+  };
+};
