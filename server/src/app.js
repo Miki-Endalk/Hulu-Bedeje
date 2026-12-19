@@ -94,6 +94,7 @@ app.use("/api/v1/addresses", addressRoutes);
 app.use("/api/v1/kyc", kycRoutes);
 app.use("/api/v1/admin/kyc", adminKycRoutes);
 
+app.use("/api/v1/artisans", artisansRoutes);
 app.use("/api/artisans", artisansRoutes);
 
 // 404 Fallback Handler

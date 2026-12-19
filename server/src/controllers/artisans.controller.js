@@ -49,3 +49,16 @@ export const updateMyArtisanProfile = async (req, res, next) => {
     return handleControllerError(res, error, next);
   }
 };
+
+export const getPublicArtisanProfile = async (req, res, next) => {
+  try {
+    const artisan = await artisansService.getPublicArtisanProfile(req.params.id);
+
+    return res.status(200).json({
+      success: true,
+      data: artisan,
+    });
+  } catch (error) {
+    return handleControllerError(res, error, next);
+  }
+};
