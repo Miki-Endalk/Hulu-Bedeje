@@ -6,9 +6,6 @@ describe("Authentication & Role Authorization Endpoints", () => {
     const extractCookies = (res) => {
         const rawCookies = res.headers["set-cookie"];
 
-        // delete later
-        console.log("Printing raw cookies 1 \n", rawCookies);
-
         if (!rawCookies) return "";
         return Array.isArray(rawCookies) ? rawCookies.join("; ") : rawCookies;
     };

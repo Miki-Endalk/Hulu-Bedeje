@@ -24,7 +24,6 @@ export const createAddress = async (req, res, next) => {
         });
 
     } catch (error) {
-        console.log("Error creating address in createAddress:", error);
         return handleControllerError(res, error, next);
     };
 };
@@ -40,7 +39,6 @@ export const getMyAddresses = async (req, res, next) => {
             data: customerAddresses
         })
     } catch (error) {
-        console.log("Error retrieving addresses in getMyAddresses:", error);
         return handleControllerError(res, error, next);
     }
 }
@@ -56,7 +54,6 @@ export const deleteAddress = async (req, res, next) => {
             message: "Address deleted successfully"
         })
     } catch (error) {
-        console.log("Error deleting address in deleteAddress:", error);
         return handleControllerError(res, error, next);
     }
 }

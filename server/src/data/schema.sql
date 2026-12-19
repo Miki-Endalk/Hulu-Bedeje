@@ -185,3 +185,42 @@ ALTER COLUMN payment_method DROP NOT NULL;
 ALTER TABLE settlements
 ADD COLUMN IF NOT EXISTS labor_amount DECIMAL(10, 2) NOT NULL DEFAULT 0.00 CHECK (labor_amount >= 0),
 ADD COLUMN IF NOT EXISTS platform_fee DECIMAL(10, 2) NOT NULL DEFAULT 0.00 CHECK (platform_fee >= 0);
+
+-- Specific Services Table (sub-services under each category)
+CREATE TABLE IF NOT EXISTS services (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    category_id UUID NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+    name VARCHAR(120) NOT NULL,
+    description TEXT NOT NULL,
+    typical_rate_range VARCHAR(50),
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    UNIQUE (category_id, name)
+);
+
+-- Seed Specific Services per Category
+INSERT INTO services (category_id, name, description, typical_rate_range)
+SELECT c.id, s.name, s.description, s.typical_rate_range
+FROM categories c
+JOIN (VALUES
+    ('electrical', 'Circuit Breaker & Distribution Panel Repair', 'Diagnose tripping breakers, replace faulty MCB units, and balance apartment phase loads.', '350-450 ETB/hr'),
+    ('electrical', 'Outlet, Switch & Lighting Installation', 'Install grounded wall sockets, dimmer switches, ceiling fans, and LED fixtures.', '300-400 ETB/hr'),
+    ('electrical', 'Inverter & Backup Changeover Setup', 'Connect manual or automatic changeover switches for residential backup power systems.', '450-600 ETB/hr'),
+    ('plumbing', 'Sink & Drain Clearing', 'Unblock kitchen sinks, shower traps, and floor drains without damaging PVC joints.', '350-450 ETB/hr'),
+    ('plumbing', 'Water Heater Installation & Repair', 'Mount electric geysers, replace heating elements, thermostats, and pressure valves.', '450-550 ETB/hr'),
+    ('plumbing', 'Water Tank & Booster Pump Servicing', 'Fix float valves, seal rooftop tank fittings, and service residential pressure pumps.', '400-550 ETB/hr'),
+    ('hvac', 'Split AC Cleaning & Filter Service', 'Deep coil wash, drain line flush, and airflow restoration for wall-mounted AC units.', '500-650 ETB/hr'),
+    ('hvac', 'Refrigerant Check & Leak Sealing', 'Pressure-test copper lines, seal flare fittings, and restore cooling efficiency.', '550-700 ETB/hr'),
+    ('hvac', 'Kitchen & Bath Exhaust Installation', 'Mount range hood ducts and quiet bathroom extractor fans to reduce indoor moisture.', '450-600 ETB/hr'),
+    ('carpentry', 'Door Alignment & Lock Replacement', 'Plane sticking wooden doors, reinforce hinges, and install deadbolts or smart locks.', '350-450 ETB/hr'),
+    ('carpentry', 'Kitchen Cabinet & Drawer Repair', 'Replace soft-close hinges, drawer runners, and moisture-damaged cabinet panels.', '350-480 ETB/hr'),
+    ('carpentry', 'Custom Shelving & Wardrobe Fitting', 'Measure, anchor, and finish wall-mounted bookshelves, closets, and TV consoles.', '400-600 ETB/hr'),
+    ('painting', 'Interior Room & Apartment Repainting', 'Mask trim and floors, patch hairline plaster cracks, and apply two smooth finish coats.', '300-450 ETB/hr'),
+    ('painting', 'Damp-Seal & Anti-Mold Priming', 'Scrape peeling paint, treat rainy-season damp patches, and seal before topcoating.', '350-480 ETB/hr'),
+    ('painting', 'Metal Gate & Window Frame Enamel', 'Wire-brush surface rust, apply anti-corrosive primer, and finish with weather enamel.', '320-420 ETB/hr'),
+    ('cleaning', 'Deep Apartment & Villa Cleaning', 'Kitchen degreasing, bathroom descaling, window tracks, and hard-floor scrubbing.', '280-380 ETB/hr'),
+    ('cleaning', 'Post-Renovation Dust & Paint Cleanup', 'Remove fine gypsum dust, adhesive residue, and paint splatters after remodeling.', '320-420 ETB/hr'),
+    ('cleaning', 'Water Tank Scrubbing & Sanitation', 'Drain, scrub sediment, and sanitize residential polyethylene or concrete water tanks.', '350-450 ETB/hr')
+) AS s(category_slug, name, description, typical_rate_range)
+ON c.slug = s.category_slug
+ON CONFLICT (category_id, name) DO NOTHING;

@@ -5,9 +5,8 @@ export const auth = betterAuth({
   database: pool,
   baseURL: process.env.BETTER_AUTH_URL,
   secret: process.env.BETTER_AUTH_SECRET,
-  trustedOrigins:  [
-    process.env.CLIENT_URL // Frontend dev URL
-  ],
+  trustedOrigins: [process.env.CLIENT_URL || "http://localhost:3000"],
+
   emailAndPassword: {
     enabled: true,
   },
