@@ -240,3 +240,28 @@ export const getVerifiedArtisanDetail = async (artisanId) => {
 
   return artisan;
 };
+
+export const getPublicArtisanProfile = async (artisanId) => {
+  if (!UUID_REGEX.test(artisanId ?? "")) {
+    throw createAppError("Invalid artisan ID.", 400, "VALIDATION_ERROR");
+  }
+
+  const artisan = await artisansRepository.findPublicProfileById(artisanId);
+
+  if (!artisan) {
+    throw createAppError("Artisan not found.", 404, "ARTISAN_NOT_FOUND");
+  }
+
+  return {
+    id: artisan.id,
+    name: artisan.name,
+    category: artisan.category,
+    bio: artisan.bio,
+    serviceArea: artisan.service_area,
+    experienceYears: artisan.experience_years,
+    rating: artisan.rating,
+    reviewCount: artisan.review_count,
+    hourlyRate: artisan.hourly_rate,
+    availabilityStatus: artisan.availability_status,
+  };
+};
