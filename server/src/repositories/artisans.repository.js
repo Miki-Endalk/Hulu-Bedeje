@@ -97,6 +97,7 @@ export const updateProfileByUserId = async (userId, updates) => {
 export const findVerifiedArtisans = async ({
   categoryId = null,
   serviceArea = null,
+  availabilityStatus = null,
   availableOnly = false,
   search = null,
 } = {}) => {
@@ -113,8 +114,11 @@ export const findVerifiedArtisans = async ({
     conditions.push(`artisan.service_area ILIKE $${values.length}`);
   }
 
-  if (availableOnly) {
-    conditions.push(`artisan.availability_status = 'available'`);
+  if (availabilityStatus) {
+    values.push(availabilityStatus);
+    conditions.push(`artisan.availability_status = $${values.length}`);
+  } else if (availableOnly) {
+    conditions.push("artisan.availability_status = 'available'");
   }
 
   if (search) {

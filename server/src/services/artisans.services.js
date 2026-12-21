@@ -183,17 +183,48 @@ export const updateMyArtisanProfile = async (userId, payload = {}) => {
 };
 
 export const listVerifiedArtisans = async (query = {}) => {
-  const { categoryId, serviceArea, availableOnly, search } = query;
+  const {
+    category_id, categoryId, sub_city, serviceArea, availability_status, availableOnly, search,
+  } = query ?? {};
 
-  if (categoryId && !UUID_REGEX.test(categoryId)) {
-    throw createAppError("Invalid categoryId format.", 400, "VALIDATION_ERROR");
+  const rawCategoryId = category_id ?? categoryId;
+  if (rawCategoryId !== undefined && typeof rawCategoryId !== "string") {
+    throw createAppError("Invalid category_id format.", 400, "VALIDATION_ERROR");
+  }
+  const normalizedCategoryId = rawCategoryId?.trim();
+  if (normalizedCategoryId && !UUID_REGEX.test(normalizedCategoryId)) {
+    throw createAppError("Invalid category_id format.", 400, "VALIDATION_ERROR");
   }
 
+  const rawSubCity = sub_city ?? serviceArea;
+  if (rawSubCity !== undefined && typeof rawSubCity !== "string") {
+    throw createAppError("sub_city must be a string.", 400, "VALIDATION_ERROR");
+  }
+  const normalizedSubCity = rawSubCity?.trim();
+
+  if (
+    availability_status !== undefined &&
+    (typeof availability_status !== "string" || !AVAILABILITY_STATUSES.includes(availability_status.trim()))
+  ) {
+    throw createAppError(
+      "availability_status must be available, busy, offline, or unavailable.",
+      400,
+      "VALIDATION_ERROR"
+    );
+  }
+  const normalizedAvailabilityStatus = availability_status?.trim();
+
+  if (search !== undefined && typeof search !== "string") {
+    throw createAppError("search must be a string.", 400, "VALIDATION_ERROR");
+  }
+  const normalizedSearch = search?.trim();
+
   return artisansRepository.findVerifiedArtisans({
-    categoryId: categoryId || null,
-    serviceArea: typeof serviceArea === "string" ? serviceArea.trim() : null,
+    categoryId: normalizedCategoryId || null,
+    serviceArea: normalizedSubCity || null,
+    availabilityStatus: normalizedAvailabilityStatus || null,
     availableOnly: availableOnly === "true" || availableOnly === true,
-    search: typeof search === "string" ? search.trim() : null,
+    search: normalizedSearch || null,
   });
 };
 

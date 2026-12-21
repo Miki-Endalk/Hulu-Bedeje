@@ -112,6 +112,93 @@ describe("Artisan Profile API (/api/artisans)", () => {
     });
   });
 
+  describe("GET /api/artisans", () => {
+    const seedArtisans = async () => {
+      const { rows: [secondCategory] } = await pool.query(
+        `INSERT INTO categories (name, slug, is_active)
+         VALUES ('Plumbing', 'plumbing', TRUE) RETURNING id`
+      );
+
+      const insertArtisan = async (name, categoryId, area, availability, kycStatus) => {
+        await pool.query(
+          `INSERT INTO "user" (id, name, email, "emailVerified", "createdAt", "updatedAt", role)
+           VALUES ($1, $1, $2, TRUE, NOW(), NOW(), 'artisan')`,
+          [name, `${name}@example.com`]
+        );
+        const { rows: [artisan] } = await pool.query(
+          `INSERT INTO artisans (user_id, category_id, service_area, availability_status, is_verified)
+           VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+          [name, categoryId, area, availability, kycStatus === "approved"]
+        );
+        await pool.query(
+          `INSERT INTO kyc_applications
+             (artisan_id, national_id_number, residential_document_url, id_card_front_url, status)
+           VALUES ($1, $2, 'https://example.com/residence', 'https://example.com/front', $3)`,
+          [artisan.id, `ID-${name}`, kycStatus]
+        );
+        return artisan.id;
+      };
+
+      const boleId = await insertArtisan("Abel", category.id, "Bole", "available", "approved");
+      const yekaId = await insertArtisan("Sara", secondCategory.id, "Yeka", "busy", "approved");
+      await insertArtisan("Dawit", category.id, "Bole", "available", "pending");
+      await insertArtisan("Hana", category.id, "Bole", "available", "rejected");
+      return { boleId, yekaId };
+    };
+
+    const listArtisans = async (query = {}) => {
+      const res = await request(app).get("/api/artisans").query(query).expect(200);
+      expect(res.body.success).toBe(true);
+      return res.body.data;
+    };
+
+    it("lists only verified artisans without authentication, excluding pending and rejected profiles", async () => {
+      const { boleId, yekaId } = await seedArtisans();
+      const artisans = await listArtisans();
+
+      expect(artisans.map(({ id }) => id).sort()).toEqual([boleId, yekaId].sort());
+      expect(artisans.every((artisan) => artisan.is_verified === true)).toBe(true);
+    });
+
+    it("filters verified artisans by category_id", async () => {
+      const { boleId } = await seedArtisans();
+      const artisans = await listArtisans({ category_id: category.id });
+      expect(artisans).toMatchObject([{ id: boleId, category_id: category.id }]);
+    });
+
+    it("matches sub_city against service_area case-insensitively", async () => {
+      const { boleId } = await seedArtisans();
+      const artisans = await listArtisans({ sub_city: "bole" });
+      expect(artisans).toMatchObject([{ id: boleId, service_area: "Bole" }]);
+    });
+
+    it("filters verified artisans by availability_status", async () => {
+      const { yekaId } = await seedArtisans();
+      const artisans = await listArtisans({ availability_status: "busy" });
+      expect(artisans).toMatchObject([{ id: yekaId, availability_status: "busy" }]);
+    });
+
+    it("requires all three filters to match", async () => {
+      const { boleId } = await seedArtisans();
+      const filters = {
+        category_id: category.id,
+        sub_city: "Bole",
+        availability_status: "available",
+      };
+      expect(await listArtisans(filters)).toMatchObject([{ id: boleId }]);
+      expect(await listArtisans({ ...filters, availability_status: "busy" })).toEqual([]);
+    });
+
+    it.each([
+      "category_id=invalid",
+      "availability_status=on-break",
+      "sub_city=Bole&sub_city=Yeka",
+    ])("returns a validation error for %s", async (query) => {
+      const res = await request(app).get(`/api/artisans?${query}`).expect(400);
+      expect(res.body.code).toBe("VALIDATION_ERROR");
+    });
+  });
+
   describe("GET /api/artisans/me", () => {
     it("should return 401 when unauthenticated", async () => {
       const res = await request(app).get("/api/artisans/me");
