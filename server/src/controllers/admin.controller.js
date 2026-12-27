@@ -11,6 +11,30 @@ const handleError = (res, error, next) => {
   return next(error);
 };
 
+export const listBookings = async (req, res, next) => {
+  try {
+    const bookings = await adminService.listBookings(req.query);
+    return res.status(200).json({
+      success: true,
+      data: bookings,
+    });
+  } catch (error) {
+    return handleError(res, error, next);
+  }
+};
+
+export const assignBooking = async (req, res, next) => {
+  try {
+    await adminService.assignBooking(req.params.id, req.body);
+    return res.status(200).json({
+      success: true,
+      message: "Artisan assigned successfully",
+    });
+  } catch (error) {
+    return handleError(res, error, next);
+  }
+};
+
 export const listKycApplications = async (req, res, next) => {
   try {
     const applications = await adminService.listKyc(req.query.status);
