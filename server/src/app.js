@@ -16,6 +16,7 @@ import settlementsRoutes from "./routes/settlements.route.js";
 import artisansRoutes, { publicArtisanRouter } from "./routes/artisans.route.js";
 import kycRoutes from "./routes/kyc.route.js";
 import adminKycRoutes from "./routes/adminKyc.route.js";
+import adminRoutes from "./routes/admin.route.js";
 
 const app = express();
 
@@ -97,6 +98,7 @@ app.use("/api/v1/settlements", settlementsRoutes);
 
 app.use("/api/v1/kyc", kycRoutes);
 app.use("/api/v1/admin/kyc", adminKycRoutes);
+app.use("/api/v1/admin", adminRoutes);
 
 app.use("/api/artisans", artisansRoutes);
 app.use("/api/v1/artisans", publicArtisanRouter);
