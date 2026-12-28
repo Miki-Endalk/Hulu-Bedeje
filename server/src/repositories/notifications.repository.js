@@ -23,7 +23,7 @@ export const findNotificationsByUserId = async ({
 
   if (typeof isRead === "boolean") {
     values.push(isRead);
-    conditions.push(is_read = $${values.length});
+    conditions.push(`is_read = $${values.length}`);
   }
 
   values.push(limit);

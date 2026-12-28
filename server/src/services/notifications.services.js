@@ -14,7 +14,7 @@ const createAppError = (message, statusCode, code) => {
 };
 
 const parseIsReadFilter = (rawValue) => {
-  if (rawValue === undefined  rawValue === "") return null;
+  if (rawValue === undefined || rawValue === "") return null;
 
   if (typeof rawValue === "string") {
     const normalized = rawValue.trim().toLowerCase();
@@ -30,9 +30,9 @@ const parseIsReadFilter = (rawValue) => {
 };
 
 const parseLimitParam = (rawValue) => {
-  if (rawValue === undefined  rawValue === "") return DEFAULT_LIMIT;
+  if (rawValue === undefined || rawValue === "") return DEFAULT_LIMIT;
 
-  if (typeof rawValue !== "string"  !/^\d+$/.test(rawValue.trim())) {
+  if (typeof rawValue !== "string" || !/^\d+$/.test(rawValue.trim())) {
     throw createAppError(
       `limit query parameter must be an integer between 1 and ${MAX_LIMIT}.`,
       400,
@@ -41,9 +41,9 @@ const parseLimitParam = (rawValue) => {
   }
 
   const parsed = Number(rawValue.trim());
-  if (!Number.isInteger(parsed)  parsed < 1 || parsed > MAX_LIMIT) {
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > MAX_LIMIT) {
     throw createAppError(
-      limit query parameter must be an integer between 1 and ${MAX_LIMIT}.,
+      `limit query parameter must be an integer between 1 and ${MAX_LIMIT}.`,
       400,
       "VALIDATION_ERROR"
     );
