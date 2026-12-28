@@ -1,5 +1,97 @@
 import pool from "../config/db.js";
 
+export const listBookingAssignments = async ({
+  status,
+  categoryId,
+  subCity,
+  limit,
+  offset,
+}) => {
+  const values = [];
+  const conditions = [];
+
+  const addFilter = (column, value) => {
+    values.push(value);
+    conditions.push(`${column} = $${values.length}`);
+  };
+
+  addFilter("b.status", status);
+  if (categoryId) addFilter("b.category_id", categoryId);
+  if (subCity) addFilter("addr.sub_city", subCity);
+
+  values.push(limit);
+  const limitParameter = values.length;
+  values.push(offset);
+  const offsetParameter = values.length;
+
+  const { rows } = await pool.query(
+    `SELECT
+       b.id AS "bookingId",
+       customer.name AS "customerName",
+       c.name AS "category",
+       b.description,
+       addr.sub_city AS "subCity",
+       addr.neighborhood,
+       TO_CHAR(b.scheduled_date, 'YYYY-MM-DD') AS "scheduledDate",
+       TO_CHAR(b.scheduled_time, 'HH24:MI') AS "scheduledTime",
+       b.status
+     FROM bookings b
+     JOIN "user" customer ON customer.id = b.customer_id
+     JOIN categories c ON c.id = b.category_id
+     JOIN addresses addr ON addr.id = b.address_id
+     WHERE ${conditions.join(" AND ")}
+     ORDER BY b.scheduled_date ASC, b.scheduled_time ASC, b.created_at ASC, b.id ASC
+     LIMIT $${limitParameter} OFFSET $${offsetParameter}`,
+    values
+  );
+
+  return rows;
+};
+
+export const findBookingForAssignment = async (bookingId, client) => {
+  const { rows } = await client.query(
+    `SELECT id, category_id, artisan_id, status
+     FROM bookings
+     WHERE id = $1
+     FOR UPDATE`,
+    [bookingId]
+  );
+
+  return rows[0] || null;
+};
+
+export const findVerifiedArtisanForAssignment = async (artisanId, client) => {
+  const { rows } = await client.query(
+    `SELECT id, category_id, is_verified
+     FROM artisans
+     WHERE id = $1
+     FOR SHARE`,
+    [artisanId]
+  );
+
+  return rows[0] || null;
+};
+
+export const assignArtisanToBooking = async (
+  { bookingId, artisanId, categoryId },
+  client
+) => {
+  const { rows } = await client.query(
+    `UPDATE bookings
+     SET artisan_id = $2,
+         status = 'ASSIGNED',
+         updated_at = NOW()
+     WHERE id = $1
+       AND status = 'REQUESTED'
+       AND artisan_id IS NULL
+       AND category_id = $3
+     RETURNING id, artisan_id, status`,
+    [bookingId, artisanId, categoryId]
+  );
+
+  return rows[0] || null;
+};
+
 export const listKycApplications = async (status = "pending") => {
   const params = [];
   let whereClause = "";
