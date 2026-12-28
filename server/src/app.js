@@ -16,6 +16,7 @@ import settlementsRoutes from "./routes/settlements.route.js";
 import artisansRoutes, { publicArtisanRouter } from "./routes/artisans.route.js";
 import kycRoutes from "./routes/kyc.route.js";
 import adminKycRoutes from "./routes/adminKyc.route.js";
+import notificationsRoutes from "./routes/notifications.route.js";
 
 const app = express();
 
@@ -101,6 +102,7 @@ app.use("/api/v1/admin/kyc", adminKycRoutes);
 app.use("/api/artisans", artisansRoutes);
 app.use("/api/v1/artisans", publicArtisanRouter);
 app.use("/api/v1/bookings", bookingRoutes);
+app.use("/api/v1/notifications", notificationsRoutes);
 
 // 404 Fallback Handler
 app.use((req, res) => {
