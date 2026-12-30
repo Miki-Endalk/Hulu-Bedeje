@@ -18,6 +18,9 @@ const BOOKING_STATUSES = [
   "DISPUTED",
 ];
 
+const RESOLVABLE_DISPUTE_STATUSES = ["opened", "under_review"];
+const MAX_DECISION_LENGTH = 100;
+
 const createAppError = (message, statusCode, code) => {
   const error = new Error(message);
   error.statusCode = statusCode;
@@ -154,6 +157,102 @@ export const assignBooking = async (bookingId, payload = {}) => {
   });
 };
 
+export const resolveDispute = async (disputeId, adminUserId, payload = {}) => {
+  if (!UUID_REGEX.test(disputeId ?? "")) {
+    throw createAppError("Invalid dispute ID format.", 400, "INVALID_ID");
+  }
+
+  payload = payload ?? {};
+  const { decision, notes } = payload;
+
+  if (
+    typeof decision !== "string" ||
+    !decision.trim() ||
+    typeof notes !== "string" ||
+    !notes.trim()
+  ) {
+    throw createAppError(
+      "decision and notes are required.",
+      400,
+      "VALIDATION_ERROR"
+    );
+  }
+
+  const normalizedDecision = decision.trim();
+  const normalizedNotes = notes.trim();
+
+  if (normalizedDecision.length > MAX_DECISION_LENGTH) {
+    throw createAppError(
+      `decision must not exceed ${MAX_DECISION_LENGTH} characters.`,
+      400,
+      "VALIDATION_ERROR"
+    );
+  }
+
+  const resolution = `${normalizedDecision}: ${normalizedNotes}`;
+
+  return runInTransaction(async (client) => {
+    const dispute = await adminRepository.findDisputeForResolution(
+      disputeId,
+      client
+    );
+    if (!dispute) {
+      throw createAppError("Dispute not found.", 404, "DISPUTE_NOT_FOUND");
+    }
+
+    if (!RESOLVABLE_DISPUTE_STATUSES.includes(dispute.status)) {
+      throw createAppError(
+        `Dispute cannot be resolved while in ${dispute.status} status.`,
+        409,
+        "DISPUTE_ALREADY_RESOLVED"
+      );
+    }
+
+    const updated = await adminRepository.resolveDisputeRecord(
+      { disputeId, resolution, resolvedBy: adminUserId },
+      client
+    );
+
+    await adminRepository.createAuditLog(
+      {
+        userId: adminUserId,
+        action: "RESOLVE_DISPUTE",
+        entityType: "disputes",
+        entityId: disputeId,
+        previousValue: dispute.status,
+        newValue: JSON.stringify({
+          status: "resolved",
+          decision: normalizedDecision,
+          notes: normalizedNotes,
+        }),
+      },
+      client
+    );
+
+    const recipientUserIds = [dispute.customer_id];
+    if (
+      dispute.artisan_user_id &&
+      dispute.artisan_user_id !== dispute.customer_id
+    ) {
+      recipientUserIds.push(dispute.artisan_user_id);
+    }
+
+    for (const userId of recipientUserIds) {
+      await adminRepository.createNotification(
+        {
+          userId,
+          type: "DISPUTE_RESOLVED",
+          title: "Dispute Resolved",
+          message: `An administrator resolved the dispute for booking ${dispute.booking_id} (${normalizedDecision}): ${normalizedNotes}`,
+        },
+        client
+      );
+    }
+
+    return updated;
+  });
+};
+
 export const listKyc = async (status = "pending") => {
   const allowed = ["pending", "approved", "rejected", "all"];
   const normalized = allowed.includes(status) ? status : "pending";
@@ -207,4 +306,3 @@ export const rejectKyc = async (applicationId, adminUserId, payload = {}) => {
   }
   return updated;
 };
-

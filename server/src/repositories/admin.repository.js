@@ -92,6 +92,65 @@ export const assignArtisanToBooking = async (
   return rows[0] || null;
 };
 
+export const findDisputeForResolution = async (disputeId, client) => {
+  const { rows } = await client.query(
+    `SELECT
+       d.id,
+       d.booking_id,
+       d.status,
+       b.customer_id,
+       a.user_id AS artisan_user_id
+     FROM disputes d
+     JOIN bookings b ON b.id = d.booking_id
+     LEFT JOIN artisans a ON a.id = b.artisan_id
+     WHERE d.id = $1
+     FOR UPDATE OF d`,
+    [disputeId]
+  );
+
+  return rows[0] || null;
+};
+
+export const resolveDisputeRecord = async (
+  { disputeId, resolution, resolvedBy },
+  client
+) => {
+  const { rows } = await client.query(
+    `UPDATE disputes
+     SET status = 'resolved',
+         resolution = $2,
+         resolved_by = $3,
+         resolved_at = NOW()
+     WHERE id = $1
+     RETURNING id, booking_id, status, resolution, resolved_by, resolved_at`,
+    [disputeId, resolution, resolvedBy]
+  );
+
+  return rows[0] || null;
+};
+
+export const createAuditLog = async (
+  { userId, action, entityType, entityId, previousValue, newValue },
+  client
+) => {
+  await client.query(
+    `INSERT INTO audit_logs (user_id, action, entity_type, entity_id, previous_value, new_value)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [userId, action, entityType, entityId, previousValue, newValue]
+  );
+};
+
+export const createNotification = async (
+  { userId, type, title, message },
+  client
+) => {
+  await client.query(
+    `INSERT INTO notifications (user_id, type, title, message)
+     VALUES ($1, $2, $3, $4)`,
+    [userId, type, title, message]
+  );
+};
+
 export const listKycApplications = async (status = "pending") => {
   const params = [];
   let whereClause = "";
