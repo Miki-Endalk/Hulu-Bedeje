@@ -223,3 +223,26 @@ export const findVerifiedArtisanDetailById = async (artisanId) => {
     reviews: reviewsRes.rows,
   };
 };
+
+export const findPublicProfileById = async (artisanId) => {
+  const { rows } = await pool.query(
+    `SELECT
+       artisan.id,
+       "user".name,
+       category.name AS category,
+       artisan.bio,
+       artisan.service_area,
+       artisan.experience_years,
+       artisan.rating,
+       artisan.review_count,
+       artisan.hourly_rate,
+       artisan.availability_status
+     FROM artisans AS artisan
+     JOIN "user" ON "user".id = artisan.user_id
+     JOIN categories AS category ON category.id = artisan.category_id
+     WHERE artisan.id = $1`,
+    [artisanId]
+  );
+
+  return rows[0] || null;
+};

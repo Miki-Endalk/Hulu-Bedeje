@@ -10,12 +10,15 @@ import healthRoutes from "./routes/health.route.js";
 import authTestRoutes from "./routes/authTest.route.js";
 import categoriesRoutes from "./routes/categories.route.js";
 import servicesRoutes from "./routes/services.route.js";
-import addressRoutes from "./routes/address.route.js"
-import bookingRoutes from "./routes/bookings.route.js"
-
-import artisansRoutes from "./routes/artisans.route.js";
+import addressRoutes from "./routes/address.route.js";
+import bookingRoutes from "./routes/bookings.route.js";
+import settlementsRoutes from "./routes/settlements.route.js";
+import artisansRoutes, { publicArtisanRouter } from "./routes/artisans.route.js";
 import kycRoutes from "./routes/kyc.route.js";
 import adminKycRoutes from "./routes/adminKyc.route.js";
+import notificationsRoutes from "./routes/notifications.route.js";
+import adminRoutes from "./routes/admin.route.js";
+import disputesRoutes from "./routes/disputes.route.js";
 
 const app = express();
 
@@ -93,12 +96,17 @@ app.use("/api/v1/auth/test", authTestRoutes);
 app.use("/api/categories", categoriesRoutes);
 app.use("/api/v1/services", servicesRoutes);
 app.use("/api/v1/addresses", addressRoutes);
+app.use("/api/v1/settlements", settlementsRoutes);
 
 app.use("/api/v1/kyc", kycRoutes);
 app.use("/api/v1/admin/kyc", adminKycRoutes);
+app.use("/api/v1/admin", adminRoutes);
 
 app.use("/api/artisans", artisansRoutes);
+app.use("/api/v1/artisans", publicArtisanRouter);
 app.use("/api/v1/bookings", bookingRoutes);
+app.use("/api/v1/notifications", notificationsRoutes);
+app.use("/api/v1/disputes", disputesRoutes);
 
 // 404 Fallback Handler
 app.use((req, res) => {
