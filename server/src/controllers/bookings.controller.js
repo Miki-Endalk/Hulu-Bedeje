@@ -28,6 +28,20 @@ export const createBooking = async (req, res, next) => {
   }
 };
 
+export const submitReview = async (req, res, next) => {
+  try {
+    const result = await bookingsService.submitReview(
+      req.params.id,
+      req.user.id,
+      req.body
+    );
+
+    return res.status(201).json({ success: true, data: result });
+  } catch (error) {
+    return handleControllerError(res, error, next);
+  }
+};
+
 export const listBookings = async (req, res, next) => {
   try {
     const bookings = await bookingsService.listUserBookings(

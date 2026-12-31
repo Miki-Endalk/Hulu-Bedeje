@@ -316,6 +316,54 @@ export const createPendingSettlement = async (
 };
 
 
+export const reviewExistsForBooking = async (bookingId, client) => {
+  const { rowCount } = await client.query(
+    "SELECT 1 FROM reviews WHERE booking_id = $1",
+    [bookingId]
+  );
+  return rowCount > 0;
+};
+
+export const lockArtisanForReview = async (artisanId, client) => {
+  const { rows } = await client.query(
+    "SELECT user_id FROM artisans WHERE id = $1 FOR UPDATE",
+    [artisanId]
+  );
+  return rows[0] || null;
+};
+
+export const createReview = async (
+  { bookingId, reviewerId, reviewedUserId, rating, comment },
+  client
+) => {
+  const { rows } = await client.query(
+    `INSERT INTO reviews (booking_id, reviewer_id, reviewed_user_id, rating, comment)
+     VALUES ($1, $2, $3, $4, $5)
+     RETURNING id, booking_id, reviewer_id, reviewed_user_id, rating, comment, created_at`,
+    [bookingId, reviewerId, reviewedUserId, rating, comment]
+  );
+  return rows[0];
+};
+
+export const recalculateArtisanRating = async (artisanUserId, client) => {
+  const { rows } = await client.query(
+    `UPDATE artisans
+     SET rating = stats.average_rating,
+         review_count = stats.total_reviews,
+         updated_at = NOW()
+     FROM (
+       SELECT ROUND(AVG(rating)::numeric, 2) AS average_rating,
+              COUNT(*)::int AS total_reviews
+       FROM reviews
+       WHERE reviewed_user_id = $1
+     ) AS stats
+     WHERE artisans.user_id = $1
+     RETURNING artisans.rating, artisans.review_count`,
+    [artisanUserId]
+  );
+  return rows[0];
+};
+
 export const createNotification = async (
   { userId, type, title, message },
   client

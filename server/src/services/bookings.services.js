@@ -455,6 +455,76 @@ export const updateBookingStatus = async (
 };
 
 
+const duplicateReviewError = () =>
+  createAppError("This booking has already been reviewed.", 409, "CONFLICT");
+
+export const submitReview = async (bookingId, customerId, payload) => {
+  if (!UUID_REGEX.test(bookingId ?? "")) {
+    throw createAppError("Invalid booking ID format.", 400, "VALIDATION_ERROR");
+  }
+
+  const { rating, comment } = payload ?? {};
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw createAppError("rating must be an integer from 1 to 5.", 400, "VALIDATION_ERROR");
+  }
+  if (comment != null && typeof comment !== "string") {
+    throw createAppError("comment must be a string.", 400, "VALIDATION_ERROR");
+  }
+
+  return runInTransaction(async (client) => {
+    const booking = await bookingsRepository.findBookingForUpdate(bookingId, client);
+    if (!booking) {
+      throw createAppError("Booking not found.", 404, "BOOKING_NOT_FOUND");
+    }
+    if (booking.customer_id !== customerId) {
+      throw createAppError("Only the booking customer can submit a review.", 403, "FORBIDDEN");
+    }
+    if (!booking.artisan_id) {
+      throw createAppError("Booking has no assigned artisan.", 400, "INVALID_BOOKING_STATE");
+    }
+    if (await bookingsRepository.reviewExistsForBooking(bookingId, client)) {
+      throw duplicateReviewError();
+    }
+    if (booking.status !== "SETTLED") {
+      throw createAppError("Booking must be SETTLED before review.", 400, "INVALID_BOOKING_STATE");
+    }
+
+    const artisan = await bookingsRepository.lockArtisanForReview(booking.artisan_id, client);
+    if (!artisan) {
+      throw createAppError("Assigned artisan no longer exists.", 400, "INVALID_BOOKING_STATE");
+    }
+
+    let review;
+    try {
+      review = await bookingsRepository.createReview(
+        {
+          bookingId,
+          reviewerId: customerId,
+          reviewedUserId: artisan.user_id,
+          rating,
+          comment: comment?.trim() || null,
+        },
+        client
+      );
+    } catch (error) {
+      if (error.code === "23505") throw duplicateReviewError();
+      throw error;
+    }
+
+    const stats = await bookingsRepository.recalculateArtisanRating(artisan.user_id, client);
+    const updated = await bookingsRepository.updateBookingStage(
+      { bookingId, nextStatus: "REVIEWED" },
+      client
+    );
+
+    return {
+      review,
+      bookingStatus: updated.status,
+      artisan: { rating: Number(stats.rating), review_count: stats.review_count },
+    };
+  });
+};
+
 export const cancelBooking = async (bookingId, userId, role) => {
   if (!UUID_REGEX.test(bookingId ?? "")) {
     throw createAppError("Invalid booking ID format.", 400, "INVALID_ID");
