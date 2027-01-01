@@ -441,4 +441,145 @@ describe("Bookings API (/api/v1/bookings)", () => {
       expect(customerUser.id).toBeTruthy();
     });
   });
+
+  describe("POST /api/v1/bookings/:id/review", () => {
+    const createReviewBooking = async (status = "SETTLED") => {
+      const { rows } = await pool.query(
+        `INSERT INTO bookings (
+           customer_id, artisan_id, category_id, address_id, description,
+           scheduled_date, scheduled_time, status, started_at, completed_at
+         )
+         VALUES ($1, $2, $3, $4, 'Repair leaking tap',
+                 CURRENT_DATE, '10:00', $5, NOW() - INTERVAL '1 hour', NOW())
+         RETURNING id`,
+        [customerUser.id, artisanProfile.id, category.id, address.id, status]
+      );
+      return rows[0].id;
+    };
+
+    const submitReview = (bookingId, body, cookie = customerCookie) =>
+      request(app)
+        .post(`/api/v1/bookings/${bookingId}/review`)
+        .set("Cookie", cookie)
+        .send(body);
+
+    const getArtisanStats = async () => {
+      const { rows } = await pool.query(
+        "SELECT rating::float AS rating, review_count FROM artisans WHERE id = $1",
+        [artisanProfile.id]
+      );
+      return rows[0];
+    };
+
+    afterEach(async () => {
+      await pool.query('TRUNCATE TABLE reviews, bookings, categories, "user" RESTART IDENTITY CASCADE');
+    });
+
+    it("returns 401 without a session", async () => {
+      const bookingId = await createReviewBooking();
+      await request(app)
+        .post(`/api/v1/bookings/${bookingId}/review`)
+        .send({ rating: 5 })
+        .expect(401);
+    });
+
+    it("returns 403 for the assigned artisan", async () => {
+      const bookingId = await createReviewBooking();
+      await submitReview(bookingId, { rating: 5 }, artisanCookie).expect(403);
+    });
+
+    it("returns 403 FORBIDDEN for a different customer (BR-05)", async () => {
+      const bookingId = await createReviewBooking();
+      const { cookie } = await registerUser("other-reviewer@example.com");
+      const res = await submitReview(bookingId, { rating: 5 }, cookie).expect(403);
+      expect(res.body).toMatchObject({ success: false, code: "FORBIDDEN" });
+    });
+
+    it("returns 404 BOOKING_NOT_FOUND for an unknown booking UUID", async () => {
+      const res = await submitReview("11111111-1111-4111-8111-111111111111", {
+        rating: 5,
+      }).expect(404);
+      expect(res.body).toMatchObject({ success: false, code: "BOOKING_NOT_FOUND" });
+    });
+
+    it("returns 400 VALIDATION_ERROR for a malformed booking UUID", async () => {
+      const res = await submitReview("invalid-id", { rating: 5 }).expect(400);
+      expect(res.body).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    });
+
+    it.each([
+      ["missing rating", {}],
+      ["zero rating", { rating: 0 }],
+      ["rating above five", { rating: 6 }],
+      ["fractional rating", { rating: 4.5 }],
+      ["string rating", { rating: "5" }],
+      ["boolean rating", { rating: true }],
+      ["non-string comment", { rating: 5, comment: 42 }],
+    ])("returns 400 VALIDATION_ERROR for %s", async (_, body) => {
+      const bookingId = await createReviewBooking();
+      const res = await submitReview(bookingId, body).expect(400);
+      expect(res.body).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    });
+
+    it("rejects a COMPLETED booking before settlement (BR-04)", async () => {
+      const bookingId = await createReviewBooking("COMPLETED");
+      const res = await submitReview(bookingId, { rating: 5 }).expect(400);
+      expect(res.body).toMatchObject({ success: false, code: "INVALID_BOOKING_STATE" });
+    });
+
+    it.each([
+      ["trimmed", { rating: 5, comment: "  Excellent service!  " }, "Excellent service!"],
+      ["omitted", { rating: 1 }, null],
+      ["whitespace-only", { rating: 3, comment: "  \t " }, null],
+    ])("saves a review with a %s comment and updates the booking and artisan", async (_, body, comment) => {
+      const bookingId = await createReviewBooking();
+      const res = await submitReview(bookingId, body).expect(201);
+      const review = {
+        booking_id: bookingId,
+        reviewer_id: customerUser.id,
+        reviewed_user_id: artisanProfile.user_id,
+        rating: body.rating,
+        comment,
+      };
+      const stats = { rating: body.rating, review_count: 1 };
+      expect(res.body).toMatchObject({
+        success: true,
+        data: {
+          review: { id: expect.any(String), ...review },
+          bookingStatus: "REVIEWED",
+          artisan: stats,
+        },
+      });
+
+      const { rows } = await pool.query(
+        `SELECT r.id, r.booking_id, r.reviewer_id, r.reviewed_user_id,
+                r.rating, r.comment, b.status
+         FROM reviews r JOIN bookings b ON b.id = r.booking_id
+         WHERE b.id = $1`,
+        [bookingId]
+      );
+      expect(rows).toEqual([{ id: res.body.data.review.id, ...review, status: "REVIEWED" }]);
+      expect(await getArtisanStats()).toEqual(stats);
+    });
+
+    it("returns 409 CONFLICT and preserves the first review (FR-59)", async () => {
+      const bookingId = await createReviewBooking();
+      await submitReview(bookingId, { rating: 5 }).expect(201);
+      const res = await submitReview(bookingId, { rating: 1 }).expect(409);
+      expect(res.body).toMatchObject({ success: false, code: "CONFLICT" });
+      const { rows } = await pool.query("SELECT rating FROM reviews WHERE booking_id = $1", [bookingId]);
+      expect(rows).toEqual([{ rating: 5 }]);
+      expect(await getArtisanStats()).toEqual({ rating: 5, review_count: 1 });
+    });
+
+    it("recalculates the average and count across two bookings for one artisan", async () => {
+      const firstId = await createReviewBooking();
+      const secondId = await createReviewBooking();
+      await submitReview(firstId, { rating: 5 }).expect(201);
+      const res = await submitReview(secondId, { rating: 4 }).expect(201);
+      const stats = { rating: 4.5, review_count: 2 };
+      expect(res.body.data.artisan).toEqual(stats);
+      expect(await getArtisanStats()).toEqual(stats);
+    });
+  });
 });
