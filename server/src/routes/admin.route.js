@@ -7,6 +7,7 @@ import {
   listBookings,
   listKycApplications,
   rejectKycApplication,
+  resolveDispute,
 } from "../controllers/admin.controller.js";
 
 const router = express.Router();
@@ -16,9 +17,10 @@ router.use(requireAuth, requireRole("administrator"));
 router.get("/bookings", listBookings);
 router.patch("/bookings/:id/assign", assignBooking);
 
+router.patch("/disputes/:id/resolve", resolveDispute);
+
 router.get("/kyc", listKycApplications);
 router.patch("/kyc/:id/approve", approveKycApplication);
 router.patch("/kyc/:id/reject", rejectKycApplication);
 
 export default router;
-

@@ -35,6 +35,18 @@ export const assignBooking = async (req, res, next) => {
   }
 };
 
+export const resolveDispute = async (req, res, next) => {
+  try {
+    await adminService.resolveDispute(req.params.id, req.user.id, req.body);
+    return res.status(200).json({
+      success: true,
+      message: "Dispute resolved successfully",
+    });
+  } catch (error) {
+    return handleError(res, error, next);
+  }
+};
+
 export const listKycApplications = async (req, res, next) => {
   try {
     const applications = await adminService.listKyc(req.query.status);
@@ -76,4 +88,3 @@ export const rejectKycApplication = async (req, res, next) => {
     return handleError(res, error, next);
   }
 };
-
