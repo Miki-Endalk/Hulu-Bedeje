@@ -11,6 +11,18 @@ const handleError = (res, error, next) => {
   return next(error);
 };
 
+export const getMetrics = async (req, res, next) => {
+  try {
+    const metrics = await adminService.getOperationalMetrics();
+    return res.status(200).json({
+      success: true,
+      data: metrics,
+    });
+  } catch (error) {
+    return handleError(res, error, next);
+  }
+};
+
 export const listBookings = async (req, res, next) => {
   try {
     const bookings = await adminService.listBookings(req.query);

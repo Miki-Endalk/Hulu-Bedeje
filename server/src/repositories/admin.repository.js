@@ -1,5 +1,70 @@
 import pool from "../config/db.js";
 
+export const getOperationalMetrics = async () => {
+  const [usersResult, artisansResult, kycResult, bookingsResult, settlementsResult] =
+    await Promise.all([
+      pool.query(
+        `SELECT COUNT(*)::int AS total_customers
+         FROM "user"
+         WHERE LOWER(role) = 'customer'`
+      ),
+      pool.query(
+        `SELECT
+           COUNT(*)::int AS total_artisans,
+           COUNT(*) FILTER (WHERE is_verified = TRUE)::int AS verified_artisans
+         FROM artisans`
+      ),
+      pool.query(
+        `SELECT COUNT(*)::int AS pending_kyc
+         FROM kyc_applications
+         WHERE status = 'pending'`
+      ),
+      pool.query(
+        `SELECT
+           COUNT(*)::int AS total_bookings,
+           COUNT(*) FILTER (WHERE status = 'REQUESTED')::int AS requested,
+           COUNT(*) FILTER (WHERE status = 'IN_PROGRESS')::int AS in_progress,
+           COUNT(*) FILTER (
+             WHERE status IN ('COMPLETED', 'SETTLED', 'REVIEWED')
+           )::int AS completed,
+           COUNT(*) FILTER (WHERE status = 'DISPUTED')::int AS disputed
+         FROM bookings`
+      ),
+      pool.query(
+        `SELECT
+           COUNT(*) FILTER (WHERE status = 'confirmed')::int AS total_settled_count,
+           COALESCE(SUM(amount) FILTER (WHERE status = 'confirmed'), 0) AS total_volume_etb
+         FROM settlements`
+      ),
+    ]);
+
+  const userRow = usersResult.rows[0];
+  const artisanRow = artisansResult.rows[0];
+  const kycRow = kycResult.rows[0];
+  const bookingRow = bookingsResult.rows[0];
+  const settlementRow = settlementsResult.rows[0];
+
+  return {
+    users: {
+      totalCustomers: userRow.total_customers,
+      totalArtisans: artisanRow.total_artisans,
+      verifiedArtisans: artisanRow.verified_artisans,
+      pendingKYC: kycRow.pending_kyc,
+    },
+    bookings: {
+      totalBookings: bookingRow.total_bookings,
+      requested: bookingRow.requested,
+      inProgress: bookingRow.in_progress,
+      completed: bookingRow.completed,
+      disputed: bookingRow.disputed,
+    },
+    settlements: {
+      totalSettledCount: settlementRow.total_settled_count,
+      totalVolumeETB: Number(Number(settlementRow.total_volume_etb).toFixed(2)),
+    },
+  };
+};
+
 export const listBookingAssignments = async ({
   status,
   categoryId,
@@ -290,4 +355,3 @@ export const rejectKycApplication = async (
     client.release();
   }
 };
-

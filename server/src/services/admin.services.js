@@ -47,6 +47,10 @@ const runInTransaction = async (fn) => {
   }
 };
 
+export const getOperationalMetrics = async () => {
+  return adminRepository.getOperationalMetrics();
+};
+
 export const listBookings = async (query = {}) => {
   const status = query.status ?? "REQUESTED";
   if (typeof status !== "string" || !BOOKING_STATUSES.includes(status)) {

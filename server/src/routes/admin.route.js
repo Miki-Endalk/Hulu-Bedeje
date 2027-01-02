@@ -4,6 +4,7 @@ import { requireRole } from "../middleware/role.middleware.js";
 import {
   approveKycApplication,
   assignBooking,
+  getMetrics,
   listBookings,
   listKycApplications,
   rejectKycApplication,
@@ -13,6 +14,8 @@ import {
 const router = express.Router();
 
 router.use(requireAuth, requireRole("administrator"));
+
+router.get("/metrics", getMetrics);
 
 router.get("/bookings", listBookings);
 router.patch("/bookings/:id/assign", assignBooking);
