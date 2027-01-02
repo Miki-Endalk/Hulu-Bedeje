@@ -21,8 +21,8 @@ export const findByUserId = async (userId, client = pool) => {
 export const createArtisan = async (artisan, client) => {
   const { rows } = await client.query(
     `INSERT INTO artisans
-       (user_id, category_id, experience_years, service_area, bio, is_verified)
-     VALUES ($1, $2, $3, $4, $5, FALSE)
+       (user_id, category_id, experience_years, service_area, bio, latitude, longitude, is_verified)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, FALSE)
      RETURNING *`,
     [
       artisan.userId,
@@ -30,6 +30,8 @@ export const createArtisan = async (artisan, client) => {
       artisan.experienceYears,
       artisan.serviceArea,
       artisan.bio,
+      artisan.latitude ?? null,
+      artisan.longitude ?? null,
     ]
   );
 
@@ -75,6 +77,8 @@ export const updateProfileByUserId = async (userId, updates) => {
     service_area: "service_area",
     bio: "bio",
     availability_status: "availability_status",
+    latitude: "latitude",
+    longitude: "longitude",
   };
   const values = [];
   const assignments = Object.entries(updates).map(([field, value]) => {
@@ -94,12 +98,26 @@ export const updateProfileByUserId = async (userId, updates) => {
   return rows[0] || null;
 };
 
+export const findAddressCoordinatesByIdAndUserId = async (addressId, userId) => {
+  const { rows } = await pool.query(
+    `SELECT id, latitude, longitude
+     FROM addresses
+     WHERE id = $1
+       AND user_id = $2
+       AND is_deleted = FALSE`,
+    [addressId, userId]
+  );
+
+  return rows[0] || null;
+};
+
 export const findVerifiedArtisans = async ({
   categoryId = null,
   serviceArea = null,
   availabilityStatus = null,
   availableOnly = false,
   search = null,
+  origin = null,
 } = {}) => {
   const conditions = ["artisan.is_verified = TRUE"];
   const values = [];
@@ -128,6 +146,40 @@ export const findVerifiedArtisans = async ({
     );
   }
 
+  let distanceSelect = "";
+  let orderBy = "artisan.rating DESC, artisan.review_count DESC, u.name ASC";
+
+  if (origin) {
+    values.push(origin.longitude);
+    const lonParam = values.length;
+    values.push(origin.latitude);
+    const latParam = values.length;
+
+    // PostGIS ST_MakePoint takes (longitude, latitude); geography returns meters
+    distanceSelect = `,
+       CASE
+         WHEN artisan.latitude IS NOT NULL AND artisan.longitude IS NOT NULL THEN
+           ROUND(
+             (
+               ST_Distance(
+                 ST_SetSRID(
+                   ST_MakePoint($${lonParam}::double precision, $${latParam}::double precision),
+                   4326
+                 )::geography,
+                 ST_SetSRID(
+                   ST_MakePoint(artisan.longitude::double precision, artisan.latitude::double precision),
+                   4326
+                 )::geography
+               ) / 1000.0
+             )::numeric,
+             2
+           )::float
+         ELSE NULL
+       END AS distance_km`;
+    orderBy =
+      "distance_km ASC NULLS LAST, artisan.rating DESC, artisan.review_count DESC, u.name ASC";
+  }
+
   const { rows } = await pool.query(
     `SELECT
        artisan.id,
@@ -144,12 +196,14 @@ export const findVerifiedArtisans = async ({
        artisan.review_count,
        artisan.hourly_rate,
        artisan.availability_status,
-       artisan.is_verified
+       artisan.is_verified,
+       artisan.latitude,
+       artisan.longitude${distanceSelect}
      FROM artisans AS artisan
      JOIN "user" AS u ON u.id = artisan.user_id
      JOIN categories AS category ON category.id = artisan.category_id
      WHERE ${conditions.join(" AND ")}
-     ORDER BY artisan.rating DESC, artisan.review_count DESC, u.name ASC`,
+     ORDER BY ${orderBy}`,
     values
   );
 
