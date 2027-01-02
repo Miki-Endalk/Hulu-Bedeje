@@ -1,6 +1,9 @@
 --pgcrypto extension for UUID generation
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
+-- PostGIS extension for geospatial distance calculations
+CREATE EXTENSION IF NOT EXISTS postgis;
+
 -- Categories Table
 CREATE TABLE IF NOT EXISTS categories (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -171,6 +174,24 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 -- Add artisan hourly_rate for automatic settlement calculation
 ALTER TABLE artisans
 ADD COLUMN IF NOT EXISTS hourly_rate DECIMAL(10, 2) NOT NULL DEFAULT 300.00 CHECK (hourly_rate > 0);
+
+-- Add optional service base coordinates to artisans for PostGIS distance sorting
+ALTER TABLE artisans
+ADD COLUMN IF NOT EXISTS latitude DECIMAL(9, 6) CHECK (latitude BETWEEN -90 AND 90),
+ADD COLUMN IF NOT EXISTS longitude DECIMAL(9, 6) CHECK (longitude BETWEEN -180 AND 180);
+
+-- Spatial expression indexes for PostGIS geography distance queries
+CREATE INDEX IF NOT EXISTS idx_artisans_geog
+ON artisans USING GIST (
+    (ST_SetSRID(ST_MakePoint(longitude::double precision, latitude::double precision), 4326)::geography)
+)
+WHERE latitude IS NOT NULL AND longitude IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_addresses_geog
+ON addresses USING GIST (
+    (ST_SetSRID(ST_MakePoint(longitude::double precision, latitude::double precision), 4326)::geography)
+)
+WHERE latitude IS NOT NULL AND longitude IS NOT NULL;
 
 -- Track exact work duration on bookings
 ALTER TABLE bookings

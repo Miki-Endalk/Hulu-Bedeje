@@ -1,3 +1,5 @@
+import { fromNodeHeaders } from "better-auth/node";
+import { auth } from "../config/auth.js";
 import * as artisansService from "../services/artisans.services.js";
 
 const handleControllerError = (res, error, next) => {
@@ -52,7 +54,30 @@ export const updateMyArtisanProfile = async (req, res, next) => {
 
 export const listVerifiedArtisans = async (req, res, next) => {
   try {
-    const artisans = await artisansService.listVerifiedArtisans(req.query);
+    let authenticatedUserId = null;
+
+    const usesSavedAddress =
+      req.query?.addressId !== undefined || req.query?.address_id !== undefined;
+
+    if (usesSavedAddress) {
+      const session = await auth.api.getSession({
+        headers: fromNodeHeaders(req.headers),
+      });
+
+      if (!session) {
+        return res.status(401).json({
+          success: false,
+          message: "Unauthorized: Active session required to sort by saved address.",
+        });
+      }
+
+      authenticatedUserId = session.user.id;
+    }
+
+    const artisans = await artisansService.listVerifiedArtisans(
+      req.query,
+      authenticatedUserId
+    );
 
     return res.status(200).json({
       success: true,
